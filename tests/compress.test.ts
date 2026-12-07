@@ -60,7 +60,7 @@ describe('PNG', () => {
     const balanced = await compress(input, 'balanced');
     const max = await compress(input, 'max');
     expect(balanced.outputSize).toBeLessThan(lossless.outputSize);
-    expect(max.outputSize).toBeLessThanOrEqual(balanced.outputSize);
+    expect(max.outputSize).toBeLessThan(balanced.outputSize);
     const meta = await sharp(max.output).metadata();
     expect([meta.width, meta.height]).toEqual([800, 600]);
   });
@@ -83,7 +83,24 @@ describe('PNG', () => {
   });
 });
 
+/** PDF type « scan » : image JPEG ~290 dpi, cas où les préréglages Ghostscript ne faisaient rien. */
+async function makeJpegPdf(): Promise<Buffer> {
+  const jpeg = await sharp(await makePng()).resize(2400, 1800).jpeg({ quality: 90 }).toBuffer();
+  const doc = await PDFDocument.create();
+  const image = await doc.embedJpg(jpeg);
+  doc.addPage([595, 446]).drawImage(image, { x: 0, y: 0, width: 595, height: 446 });
+  return Buffer.from(await doc.save());
+}
+
 describe('PDF (Ghostscript)', () => {
+  it('JPEG internes : chaque niveau avec perte réduit nettement plus que le précédent', async () => {
+    const input = await makeJpegPdf();
+    const balanced = await compress(input, 'balanced');
+    const max = await compress(input, 'max');
+    expect(balanced.outputSize).toBeLessThan(input.length * 0.6);
+    expect(max.outputSize).toBeLessThan(balanced.outputSize * 0.6);
+  });
+
   it('chaque niveau produit un PDF valide, maximal ≤ équilibré', async () => {
     const input = await makePdf();
     const balanced = await compress(input, 'balanced');

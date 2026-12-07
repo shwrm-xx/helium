@@ -4,6 +4,16 @@ Format inspiré de Keep a Changelog. Une entrée datée par US.
 
 ## [Non publié]
 
+## 2026-12-07 — Niveaux de compression vraiment distincts
+
+### Corrigé
+- PDF : Équilibré et Maximal recompressent maintenant les JPEG internes (200 dpi / 100 dpi,
+  qualité haute / basse). Avant, Ghostscript les recopiait tels quels et le gain restait
+  identique d'un niveau à l'autre (0 % / 0 % / −89 % sur un PDF de photos → 0 % / −76 % / −94 %).
+- PNG : Maximal supprime le tramage (bandes possibles sur les dégradés). Avant, il produisait le
+  même fichier qu'Équilibré (−66 % / −66 % → −66 % / −86 % sur une photo).
+- Libellé de Maximal mis à jour ; tests d'écart entre niveaux ajoutés (8 tests).
+
 ## 2026-12-07 — Compresseur PNG et PDF (v0.1)
 
 ### Ajouté

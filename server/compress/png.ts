@@ -1,10 +1,15 @@
 import sharp from 'sharp';
 import type { Level } from '../../shared/levels.ts';
 
-/** Qualité de quantification (libimagequant) par niveau avec perte. */
-const PALETTE_QUALITY: Record<Exclude<Level, 'lossless'>, number> = {
-  balanced: 90,
-  max: 70,
+/**
+ * Quantification (libimagequant) par niveau avec perte. Le paramètre qui différencie vraiment
+ * les niveaux est le tramage : il masque les bandes sur les dégradés, mais c'est un bruit coûteux
+ * à compresser. Sans tramage, le fichier pèse environ 2 à 2,5 fois moins, avec des bandes visibles
+ * sur les dégradés lisses.
+ */
+const PALETTE: Record<Exclude<Level, 'lossless'>, { quality: number; colours: number; dither: number }> = {
+  balanced: { quality: 90, colours: 256, dither: 1 },
+  max: { quality: 60, colours: 128, dither: 0 },
 };
 
 export async function compressPng(input: Buffer, level: Level): Promise<Buffer> {
@@ -15,7 +20,7 @@ export async function compressPng(input: Buffer, level: Level): Promise<Buffer> 
   // on garde la plus petite des deux versions, la sans-perte gagnant à taille égale.
   const palette = await sharp(input)
     .keepIccProfile()
-    .png({ compressionLevel: 9, effort: 10, palette: true, quality: PALETTE_QUALITY[level], dither: 1 })
+    .png({ compressionLevel: 9, effort: 10, palette: true, ...PALETTE[level] })
     .toBuffer();
   return palette.length < lossless.length ? palette : lossless;
 }

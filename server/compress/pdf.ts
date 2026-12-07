@@ -4,7 +4,36 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Level } from '../../shared/levels.ts';
 
-/** Réglages Ghostscript (pdfwrite) par niveau. */
+/**
+ * Réglages Ghostscript (pdfwrite) explicites pour les niveaux avec perte : les préréglages
+ * /printer et /ebook recopient les JPEG tels quels (PassThroughJPEGImages) et ne rééchantillonnent
+ * qu'au-delà de 1,5× la résolution cible, si bien que la plupart des PDF sortaient identiques
+ * d'un niveau à l'autre.
+ */
+function lossyPreset(dpi: number, monoDpi: number, qFactor: number): string[] {
+  const dict = `<< /QFactor ${qFactor} /Blend 1 /HSamples [2 1 1 2] /VSamples [2 1 1 2] >>`;
+  return [
+    '-dPassThroughJPEGImages=false',
+    '-dPassThroughJPXImages=false',
+    '-dDownsampleColorImages=true',
+    '-dDownsampleGrayImages=true',
+    '-dDownsampleMonoImages=true',
+    '-dColorImageDownsampleType=/Bicubic',
+    '-dGrayImageDownsampleType=/Bicubic',
+    `-dColorImageResolution=${dpi}`,
+    `-dGrayImageResolution=${dpi}`,
+    `-dMonoImageResolution=${monoDpi}`,
+    '-dColorImageDownsampleThreshold=1.0',
+    '-dGrayImageDownsampleThreshold=1.0',
+    '-dMonoImageDownsampleThreshold=1.0',
+    // Qualité JPEG (QFactor : 0.15 ≈ maximale, 0.4 haute, 0.76 moyenne, 1.3 basse).
+    '-c',
+    `<< /ColorACSImageDict ${dict} /GrayACSImageDict ${dict} /ColorImageDict ${dict} /GrayImageDict ${dict} >> setdistillerparams`,
+    '-f',
+  ];
+}
+
+/** Réglages Ghostscript (pdfwrite) par niveau. `-c … -f` doit rester en dernier, juste avant le fichier. */
 const PRESETS: Record<Level, string[]> = {
   // Images ni rééchantillonnées ni recompressées en JPEG : seuls la structure,
   // les polices et les flux sont optimisés.
@@ -20,10 +49,10 @@ const PRESETS: Record<Level, string[]> = {
     '-dColorImageFilter=/FlateEncode',
     '-dGrayImageFilter=/FlateEncode',
   ],
-  // 300 dpi, JPEG haute qualité.
-  balanced: ['-dPDFSETTINGS=/printer'],
-  // 150 dpi, JPEG qualité moyenne.
-  max: ['-dPDFSETTINGS=/ebook'],
+  // 200 dpi, JPEG haute qualité : invisible à l'écran comme à l'impression bureautique.
+  balanced: lossyPreset(200, 300, 0.4),
+  // 100 dpi, JPEG qualité basse : lisible à l'écran, poids minimal.
+  max: lossyPreset(100, 200, 1.0),
 };
 
 const GS_TIMEOUT_MS = 180_000;
@@ -47,11 +76,11 @@ export async function compressPdf(input: Buffer, level: Level): Promise<Buffer> 
       '-dBATCH',
       '-dSAFER',
       '-dQUIET',
-      ...PRESETS[level],
       '-dDetectDuplicateImages=true',
       '-dCompressFonts=true',
       '-dSubsetFonts=true',
       `-sOutputFile=${out}`,
+      ...PRESETS[level],
       src,
     ]);
     return await readFile(out);

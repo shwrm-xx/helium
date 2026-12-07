@@ -6,7 +6,7 @@ export type Level = (typeof LEVELS)[number];
 export const LEVEL_INFO: Record<Level, { label: string; hint: string }> = {
   lossless: { label: 'Sans perte', hint: 'Aucun pixel modifié. Gain modéré.' },
   balanced: { label: 'Équilibré', hint: 'Différence invisible à l’œil. Bon gain.' },
-  max: { label: 'Maximal', hint: 'Légère perte visible de près. Gain maximal.' },
+  max: { label: 'Maximal', hint: 'Bandes possibles sur les dégradés. Poids minimal.' },
 };
 
 export const DEFAULT_LEVEL: Level = 'balanced';
