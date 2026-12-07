@@ -4,6 +4,13 @@ Format inspiré de Keep a Changelog. Une entrée datée par US.
 
 ## [Non publié]
 
+## 2026-12-07 — Changer de niveau recompresse les fichiers
+
+### Corrigé
+- Cliquer sur un niveau recompresse tous les fichiers déjà déposés. Avant, le niveau n'était lu
+  qu'au dépôt, et le clic ne changeait rien au résultat affiché.
+- Chaque résultat indique le niveau qui l'a produit (« Maximal : 950 Ko → 9 Ko »).
+
 ## 2026-12-07 — Niveaux de compression vraiment distincts
 
 ### Corrigé

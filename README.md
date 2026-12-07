@@ -25,5 +25,6 @@ Vérifications : `npm run typecheck`, `npm test`, `npm run build`.
 3. Pour chaque fichier, l'outil affiche la taille avant → après et le gain, puis propose un lien
    **Télécharger** (`nom-compressé.ext`).
    Si la compression ne réduit pas la taille, il rend le fichier d'origine et affiche « déjà optimal ».
+4. Changer de niveau recompresse aussitôt tous les fichiers déjà déposés.
 
 Le détail technique est dans [ARCHITECTURE.md](ARCHITECTURE.md).
