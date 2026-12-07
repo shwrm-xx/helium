@@ -1,0 +1,24 @@
+{
+  "name": "compressall",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Compresseur local de PDF et PNG, avec niveau de perte réglable.",
+  "scripts": {
+    "dev": "node server/index.ts",
+    "build": "vite build",
+    "start": "vite build && node server/index.ts --prod",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "pdf-lib": "^1.17.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

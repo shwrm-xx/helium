@@ -2,7 +2,7 @@
 
 Instructions persistantes. Travailler par petites US, contexte minimal.
 
-Projet `compressall` : dépôt vierge, stack à définir au cadrage (voir `CLAUDE.md`).
+Projet `compressall` : compresseur local PNG/PDF. Stack et commandes dans `CLAUDE.md`, archi dans `ARCHITECTURE.md`.
 
 <!-- pmz:rules:start -->
 ## Avant de modifier

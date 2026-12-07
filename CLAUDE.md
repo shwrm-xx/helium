@@ -3,8 +3,10 @@
 Ce fichier doit rester court : il est chargé à chaque session.
 
 ## Projet
-`compressall` — dépôt vierge (aucun manifeste). Stack, périmètre et commandes
-typecheck/tests/build : à définir au cadrage, puis à reporter ici.
+`compressall` : compresseur local de PNG et PDF à niveau réglable, pour un usage personnel.
+Stack : TypeScript, serveur `node:http` + Vite, sharp (PNG), Ghostscript système (PDF).
+Commandes : `npm run dev` · `npm run typecheck` · `npm test` · `npm run build`.
+Architecture et décisions : voir `ARCHITECTURE.md` (sans la dupliquer ici).
 
 <!-- pmz:rules:start -->
 ## Priorité 1 — économie de contexte

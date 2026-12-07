@@ -1,0 +1,28 @@
+// Contrat partagé front ↔ serveur : niveaux de compression et types de fichiers.
+
+export const LEVELS = ['lossless', 'balanced', 'max'] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const LEVEL_INFO: Record<Level, { label: string; hint: string }> = {
+  lossless: { label: 'Sans perte', hint: 'Aucun pixel modifié. Gain modéré.' },
+  balanced: { label: 'Équilibré', hint: 'Différence invisible à l’œil. Bon gain.' },
+  max: { label: 'Maximal', hint: 'Légère perte visible de près. Gain maximal.' },
+};
+
+export const DEFAULT_LEVEL: Level = 'balanced';
+
+export function isLevel(value: unknown): value is Level {
+  return typeof value === 'string' && (LEVELS as readonly string[]).includes(value);
+}
+
+export type FileKind = 'png' | 'pdf';
+
+/** En-têtes HTTP de la réponse de POST /api/compress. */
+export const HEADERS = {
+  originalSize: 'x-original-size',
+  outputSize: 'x-output-size',
+  keptOriginal: 'x-kept-original',
+  kind: 'x-file-kind',
+} as const;
+
+export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;

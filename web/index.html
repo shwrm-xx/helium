@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>compressall</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>compressall</h1>
+        <p class="subtitle">Réduit la taille de tes PNG et PDF, sur ta machine.</p>
+      </header>
+
+      <fieldset class="levels" id="levels">
+        <legend>Niveau de compression</legend>
+      </fieldset>
+
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".png,.pdf,image/png,application/pdf" multiple hidden />
+        <span class="dropzone-title">Dépose tes fichiers ici</span>
+        <span class="dropzone-hint">ou clique pour choisir — PNG et PDF</span>
+      </label>
+
+      <ul class="results" id="results" aria-live="polite"></ul>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
