@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Level } from '../../shared/levels.ts';
+import { STANDARD_FONTS, unembedStandardFonts } from './fonts.ts';
 
 /**
  * Réglages Ghostscript (pdfwrite) explicites pour les niveaux avec perte : les préréglages
@@ -12,6 +13,8 @@ import type { Level } from '../../shared/levels.ts';
  */
 function lossyPreset(dpi: number, monoDpi: number, qFactor: number): string[] {
   const dict = `<< /QFactor ${qFactor} /Blend 1 /HSamples [2 1 1 2] /VSamples [2 1 1 2] >>`;
+  // Sans NeverEmbed, Ghostscript réembarquerait ses propres équivalents des polices standard.
+  const neverEmbed = STANDARD_FONTS.map((name) => `/${name}`).join(' ');
   return [
     '-dPassThroughJPEGImages=false',
     '-dPassThroughJPXImages=false',
@@ -28,7 +31,7 @@ function lossyPreset(dpi: number, monoDpi: number, qFactor: number): string[] {
     '-dMonoImageDownsampleThreshold=1.0',
     // Qualité JPEG (QFactor : 0.15 ≈ maximale, 0.4 haute, 0.76 moyenne, 1.3 basse).
     '-c',
-    `<< /ColorACSImageDict ${dict} /GrayACSImageDict ${dict} /ColorImageDict ${dict} /GrayImageDict ${dict} >> setdistillerparams`,
+    `<< /ColorACSImageDict ${dict} /GrayACSImageDict ${dict} /ColorImageDict ${dict} /GrayImageDict ${dict} /NeverEmbed [${neverEmbed}] >> setdistillerparams`,
     '-f',
   ];
 }
@@ -68,7 +71,8 @@ export async function compressPdf(input: Buffer, level: Level): Promise<Buffer> 
   const src = join(dir, 'in.pdf');
   const out = join(dir, 'out.pdf');
   try {
-    await writeFile(src, input);
+    // Niveaux avec perte : les polices standard ne sont plus embarquées (voir fonts.ts).
+    await writeFile(src, level === 'lossless' ? input : await unembedStandardFonts(input));
     await runGs([
       '-sDEVICE=pdfwrite',
       '-dCompatibilityLevel=1.7',

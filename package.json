@@ -12,11 +12,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "pdf-lib": "^1.17.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "pdf-lib": "^1.17.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

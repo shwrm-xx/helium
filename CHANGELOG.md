@@ -4,6 +4,15 @@ Format inspiré de Keep a Changelog. Une entrée datée par US.
 
 ## [Non publié]
 
+## 2026-12-07 — PDF texte : polices standard non embarquées
+
+### Corrigé
+- PDF sans images (fiches de paie, factures) : Équilibré et Maximal n'embarquent plus les copies
+  des polices standard (Helvetica, Times, Courier) quand c'est sans risque pour le texte.
+  Sur une fiche de paie réelle : −9 % → −65 % ; sur une attestation EDF : −75 % → −83 %.
+- Les polices à codage spécifique restent embarquées, pour ne pas rendre le texte illisible.
+- `pdf-lib` passe en dépendance d'exécution ; test ajouté (9 tests).
+
 ## 2026-12-07 — Changer de niveau recompresse les fichiers
 
 ### Corrigé

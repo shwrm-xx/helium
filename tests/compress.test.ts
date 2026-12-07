@@ -1,5 +1,9 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 import sharp from 'sharp';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compress, detectKind, UnsupportedFileError } from '../server/compress/index.ts';
 
@@ -92,7 +96,46 @@ async function makeJpegPdf(): Promise<Buffer> {
   return Buffer.from(await doc.save());
 }
 
+/** Reproduit les PDF « texte » réels : Ghostscript forcé à embarquer les polices standard. */
+function forceEmbedFonts(pdf: Buffer): Buffer {
+  const dir = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+  try {
+    writeFileSync(join(dir, 'in.pdf'), pdf);
+    execFileSync('gs', [
+      '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', '-dEmbedAllFonts=true',
+      `-sOutputFile=${join(dir, 'out.pdf')}`, '-c', '<< /NeverEmbed [] >> setdistillerparams', '-f', join(dir, 'in.pdf'),
+    ]);
+    return readFileSync(join(dir, 'out.pdf'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Nombre de polices embarquées (FontDescriptor avec un FontFile*). */
+async function countEmbeddedFonts(pdf: Buffer): Promise<number> {
+  const doc = await PDFDocument.load(pdf);
+  let count = 0;
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFDict) || obj.get(PDFName.of('Type')) !== PDFName.of('FontDescriptor')) continue;
+    if (['FontFile', 'FontFile2', 'FontFile3'].some((k) => obj.has(PDFName.of(k)))) count++;
+  }
+  return count;
+}
+
 describe('PDF (Ghostscript)', () => {
+  it('polices standard embarquées : retirées en Équilibré, gardées en Sans perte', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 0; i < 10; i++) doc.addPage().drawText(`Page ${i + 1} — texte de test`, { x: 50, y: 700, font });
+    const embedded = forceEmbedFonts(Buffer.from(await doc.save()));
+    expect(await countEmbeddedFonts(embedded)).toBeGreaterThan(0);
+
+    const balanced = await compress(embedded, 'balanced');
+    expect(await countEmbeddedFonts(balanced.output)).toBe(0);
+    expect(balanced.outputSize).toBeLessThan(embedded.length);
+    expect((await PDFDocument.load(balanced.output)).getPageCount()).toBe(10);
+  });
+
   it('JPEG internes : chaque niveau avec perte réduit nettement plus que le précédent', async () => {
     const input = await makeJpegPdf();
     const balanced = await compress(input, 'balanced');

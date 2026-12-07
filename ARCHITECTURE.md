@@ -13,7 +13,7 @@ server/api.ts ─▶ server/compress/index.ts ─▶ png.ts (sharp)  |  pdf.ts (
 | Dossier | Rôle |
 |---|---|
 | `shared/levels.ts` | **Contrat** front ↔ serveur : niveaux, libellés, noms d'en-têtes, taille max. |
-| `server/compress/` | Moteur pur (Buffer → Buffer), sans HTTP. Testé directement par `tests/`. |
+| `server/compress/` | Moteur pur (Buffer → Buffer), sans HTTP : `png.ts`, `pdf.ts` (Ghostscript), `fonts.ts` (prétraitement pdf-lib). Testé par `tests/`. |
 | `server/api.ts` | Seule route HTTP, qui traduit les erreurs du moteur en statuts (400/413/415/500). |
 | `server/index.ts` | Serveur `node:http` : Vite en middleware (dev) ou `dist/` statique (`--prod`). |
 | `web/` | UI vanilla TS. Tokens de design en variables CSS dans `styles.css`. |
@@ -28,6 +28,14 @@ server/api.ts ─▶ server/compress/index.ts ─▶ png.ts (sharp)  |  pdf.ts (
   **On ne passe pas par les préréglages `/printer` / `/ebook`** : ils recopient les JPEG tels quels
   et ne rééchantillonnent qu'au-delà de 1,5× la cible, si bien que la plupart des PDF sortaient
   identiques d'un niveau à l'autre.
+- **Polices standard non embarquées** (niveaux avec perte, `server/compress/fonts.ts`) : dans les
+  PDF « texte » (fiches de paie, factures), le poids vient surtout des polices. Certains
+  générateurs recopient un sous-ensemble d'Helvetica à chaque page, et Ghostscript ne sait pas
+  fusionner ces copies. On retire les copies des 12 polices standard (Helvetica, Times, Courier),
+  que tout lecteur fournit, **uniquement si leur codage est standard et non symbolique** : sinon le
+  texte deviendrait illisible. Les largeurs sont conservées, donc la mise en page est identique.
+  Ghostscript reçoit `NeverEmbed` pour ne pas les réembarquer. Effet de bord : un PDF/A n'est plus
+  conforme. `lossless` n'y touche pas, car le dessin des lettres dépend alors du lecteur.
 - **PNG** : `lossless` réencode sans perte (on vérifie que les pixels sont identiques). Un PNG 16 bits
   est rendu tel quel, parce que sharp sortirait du 8 bits. Les niveaux avec perte testent aussi la
   version sans perte et **gardent la plus petite**. Ce qui sépare `balanced` de `max`, c'est le
