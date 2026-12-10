@@ -2,6 +2,13 @@
 
 Format inspiré de Keep a Changelog. Une entrée datée par US.
 
+## 2026-12-10 — US#2 Vidéos MP4, MOV, WebM
+
+- Compresse les vidéos MP4, MOV et WebM sans changer de conteneur (ffmpeg requis).
+- Accepte les vidéos jusqu'à 2 Go, traitées sur disque.
+- Sans perte : remux sans métadonnées ; Équilibré et Maximal : réencodage H.264/AAC ou VP9/Opus.
+- Message d'installation affiché si ffmpeg manque.
+
 ## 2026-12-10 — US#1 Images JPEG, GIF, WebP
 
 - Prise en charge des JPEG, GIF (animés compris) et WebP, sans conversion de format.
