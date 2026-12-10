@@ -2,6 +2,11 @@
 
 Format inspiré de Keep a Changelog. Une entrée datée par US.
 
+## 2026-12-10 — US#3 Arbitrages images et vidéos
+
+- Un fichier MKV n'est plus pris pour un WebM : il est refusé avec la liste des formats acceptés.
+- Vérifié : GIF et WebP animés déposés dans la page donnent un résultat animé.
+
 ## 2026-12-10 — US#2 Vidéos MP4, MOV, WebM
 
 - Compresse les vidéos MP4, MOV et WebM sans changer de conteneur (ffmpeg requis).
