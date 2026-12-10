@@ -1,9 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { HEADERS, isLevel, MAX_UPLOAD_BYTES } from '../shared/levels.ts';
+import { HEADERS, isLevel, MAX_UPLOAD_BYTES, MIME } from '../shared/levels.ts';
 import { compress, UnsupportedFileError } from './compress/index.ts';
 import { GhostscriptMissingError } from './compress/pdf.ts';
-
-const MIME = { png: 'image/png', pdf: 'application/pdf' } as const;
 
 class PayloadTooLargeError extends Error {}
 

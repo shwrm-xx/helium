@@ -15,7 +15,15 @@ export function isLevel(value: unknown): value is Level {
   return typeof value === 'string' && (LEVELS as readonly string[]).includes(value);
 }
 
-export type FileKind = 'png' | 'pdf';
+export type FileKind = 'png' | 'pdf' | 'jpeg' | 'gif' | 'webp';
+
+export const MIME: Record<FileKind, string> = {
+  png: 'image/png',
+  pdf: 'application/pdf',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+};
 
 /** En-têtes HTTP de la réponse de POST /api/compress. */
 export const HEADERS = {

@@ -1,6 +1,6 @@
 # compressall
 
-Compresseur **local** de fichiers PNG et PDF, avec un niveau de perte réglable. Tout reste sur ta
+Compresseur **local** de fichiers PNG, JPEG, GIF (animés compris), WebP et PDF, avec un niveau de perte réglable. Tout reste sur ta
 machine : le serveur n'écoute que sur `127.0.0.1`.
 
 ## Prérequis
@@ -21,10 +21,11 @@ Vérifications : `npm run typecheck`, `npm test`, `npm run build`.
 ## Parcours
 
 1. Choisir un niveau : **Sans perte**, **Équilibré** (par défaut) ou **Maximal**.
-2. Déposer un ou plusieurs PNG/PDF (ou cliquer pour les choisir).
-3. Pour chaque fichier, l'outil affiche la taille avant → après et le gain, puis propose un lien
+2. Déposer un ou plusieurs PNG, JPEG, GIF, WebP ou PDF (ou cliquer pour les choisir).
+3. Chaque fichier garde son format (aucune conversion). Pour chaque fichier, l'outil affiche la taille avant → après et le gain, puis propose un lien
    **Télécharger** (`nom-compressé.ext`).
-   Si la compression ne réduit pas la taille, il rend le fichier d'origine et affiche « déjà optimal ».
+   Si la compression ne réduit pas la taille, il rend le fichier d'origine et affiche « déjà optimal »
+   (toujours le cas d'un JPEG en **Sans perte**).
 4. Changer de niveau recompresse aussitôt tous les fichiers déjà déposés.
 
 Le détail technique est dans [ARCHITECTURE.md](ARCHITECTURE.md).

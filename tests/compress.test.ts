@@ -4,7 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
+import { handleApi } from '../server/api.ts';
 import { compress, detectKind, UnsupportedFileError } from '../server/compress/index.ts';
 
 /** PNG 800×600 de type photo (dégradé + bruit), encodé sans compression. */
@@ -155,5 +158,95 @@ describe('PDF (Ghostscript)', () => {
     }
     expect(max.outputSize).toBeLessThan(input.length);
     expect(max.outputSize).toBeLessThanOrEqual(balanced.outputSize);
+  });
+});
+
+/** GIF ou WebP animé : le PNG de test décalé d'une image à l'autre. */
+async function makeAnimation(format: 'gif' | 'webp'): Promise<Buffer> {
+  const png = await makePng();
+  const frames = await Promise.all(
+    [0, 40, 80].map((left) => sharp(png).extract({ left, top: 0, width: 400, height: 300 }).png().toBuffer()),
+  );
+  const joined = sharp(frames, { join: { animated: true } });
+  return format === 'gif' ? joined.gif().toBuffer() : joined.webp({ quality: 100 }).toBuffer();
+}
+
+async function colourCount(image: Buffer): Promise<number> {
+  const data = await sharp(image).ensureAlpha().raw().toBuffer();
+  const colours = new Set<number>();
+  for (let i = 0; i < data.length; i += 4) colours.add(data.readUInt32LE(i));
+  return colours.size;
+}
+
+const pageCount = async (image: Buffer) => (await sharp(image).metadata()).pages ?? 1;
+
+describe('JPEG', () => {
+  const makeJpeg = async () => sharp(await makePng()).jpeg({ quality: 95 }).toBuffer();
+
+  it('avec perte : reste un JPEG, maximal < équilibré < original', async () => {
+    const input = await makeJpeg();
+    const balanced = await compress(input, 'balanced');
+    const max = await compress(input, 'max');
+    for (const result of [balanced, max]) expect(detectKind(result.output)).toBe('jpeg');
+    expect(balanced.outputSize).toBeLessThan(input.length);
+    expect(max.outputSize).toBeLessThan(balanced.outputSize);
+  });
+
+  it('sans perte : original rendu tel quel', async () => {
+    const input = await makeJpeg();
+    const result = await compress(input, 'lossless');
+    expect(result.keptOriginal).toBe(true);
+    expect(result.output.equals(input)).toBe(true);
+  });
+
+  it('applique l’orientation EXIF et conserve le profil ICC', async () => {
+    const input = await sharp(await makePng()).withIccProfile('p3').withMetadata({ orientation: 6 }).jpeg({ quality: 95 }).toBuffer();
+    const { width, height, orientation, icc } = await sharp((await compress(input, 'balanced')).output).metadata();
+    expect([width, height]).toEqual([600, 800]);
+    expect(orientation).toBeUndefined();
+    expect(icc).toBeDefined();
+  });
+});
+
+describe.each(['gif', 'webp'] as const)('%s animé', (format) => {
+  it('avec perte : garde le format et les images, maximal ≤ équilibré < original', async () => {
+    const input = await makeAnimation(format);
+    expect(await pageCount(input)).toBe(3);
+    const balanced = await compress(input, 'balanced');
+    const max = await compress(input, 'max');
+    for (const result of [balanced, max]) {
+      expect(detectKind(result.output)).toBe(format);
+      expect(await pageCount(result.output)).toBe(3);
+    }
+    expect(balanced.outputSize).toBeLessThan(input.length);
+    expect(max.outputSize).toBeLessThanOrEqual(balanced.outputSize);
+    if (format !== 'gif') return;
+    // Tailles de palette réellement appliquées (une image isolée = une palette).
+    expect(await colourCount(balanced.output)).toBeLessThanOrEqual(128);
+    expect(await colourCount(max.output)).toBeLessThanOrEqual(64);
+  });
+
+  it('sans perte : pixels identiques, jamais plus lourd', async () => {
+    const input = await makeAnimation(format);
+    const { output } = await compress(input, 'lossless');
+    const decode = (image: Buffer) => sharp(image, { animated: true }).ensureAlpha().raw().toBuffer();
+    expect(output.length).toBeLessThanOrEqual(input.length);
+    expect((await decode(output)).equals(await decode(input))).toBe(true);
+  });
+});
+
+describe('API', () => {
+  it('refuse un BMP (415) en citant les formats acceptés', async () => {
+    const server = createServer((req, res) => void handleApi(req, res));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const { port } = server.address() as AddressInfo;
+      const bmp = Buffer.concat([Buffer.from('BM'), Buffer.alloc(64)]);
+      const response = await fetch(`http://127.0.0.1:${port}/api/compress?level=balanced`, { method: 'POST', body: bmp });
+      expect(response.status).toBe(415);
+      expect(((await response.json()) as { error: string }).error).toContain('PNG, JPEG, GIF, WebP et PDF');
+    } finally {
+      server.close();
+    }
   });
 });
