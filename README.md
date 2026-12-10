@@ -30,4 +30,25 @@ Vérifications : `npm run typecheck`, `npm test`, `npm run build`.
    Une vidéo accepte jusqu'à 2 Go (images et PDF : 200 Mo) ; son réencodage peut prendre plusieurs minutes.
 4. Changer de niveau recompresse aussitôt tous les fichiers déjà déposés.
 
+## App macOS (Helium)
+
+L'outil est aussi livré en app macOS native, **Helium**, distribuée en DMG (Apple Silicon,
+macOS 13+). L'app embarque tout : Node, Ghostscript, ffmpeg. Rien à installer chez l'utilisateur.
+
+```bash
+npm run package:mac        # build/Helium-<version>.dmg, signature ad hoc (usage local)
+```
+
+Build diffusable (signé Developer ID et notarisé) :
+
+```bash
+SIGN_ID="Developer ID Application: <Nom> (<TEAMID>)" NOTARY_PROFILE=helium npm run package:mac
+```
+
+Prérequis du build : Homebrew avec `node`, `ghostscript`, `ffmpeg`, `dylibbundler`, plus Xcode.
+`NOTARY_PROFILE` désigne un profil créé une fois avec `xcrun notarytool store-credentials helium`.
+Publication : `gh release create v<version> build/Helium-<version>.dmg`.
+
+Licences : l'app redistribue Ghostscript (AGPL) et ffmpeg (GPL, build Homebrew).
+
 Le détail technique est dans [ARCHITECTURE.md](ARCHITECTURE.md).

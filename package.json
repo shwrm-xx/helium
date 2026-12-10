@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "vite build && node server/index.ts --prod",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package:mac": "macos/build.sh"
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",

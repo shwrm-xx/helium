@@ -2,6 +2,14 @@
 
 Format inspiré de Keep a Changelog. Une entrée datée par US.
 
+## 2026-12-10 — App macOS Helium et DMG
+
+- Nouvelle app macOS native « Helium » (fenêtre AppKit + WKWebView) qui lance le moteur local.
+- Node, Ghostscript et ffmpeg embarqués : aucune installation requise.
+- `npm run package:mac` produit `build/Helium-<version>.dmg` ; signature Developer ID et
+  notarisation activées par `SIGN_ID` et `NOTARY_PROFILE`.
+- Choix de fichiers et téléchargements (dans Téléchargements, sans écraser) gérés par l'app.
+
 ## 2026-12-10 — US#3 Arbitrages images et vidéos
 
 - Un fichier MKV n'est plus pris pour un WebM : il est refusé avec la liste des formats acceptés.

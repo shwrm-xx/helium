@@ -18,6 +18,33 @@ server/api.ts ─▶ server/compress/index.ts ─▶ png.ts, image.ts (sharp)  |
 | `server/index.ts` | Serveur `node:http` : Vite en middleware (dev) ou `dist/` statique (`--prod`). |
 | `web/` | UI vanilla TS. Tokens de design en variables CSS dans `styles.css`. |
 
+## App macOS (`macos/`)
+
+`Helium.swift` est une coque AppKit : elle choisit un port libre de `127.0.0.1`, lance le serveur
+avec le `node` embarqué (`--prod`), puis affiche l'UI dans une `WKWebView`. Le serveur s'arrête
+avec l'app. `build.sh` assemble le bundle et le DMG. **Le code serveur et web est inchangé** :
+la coque place `Contents/MacOS` (où sont `node`, `gs`, `ffmpeg`) en tête du `PATH` et renseigne
+`GS_LIB` vers `Resources/ghostscript`.
+
+```
+Helium.app/Contents/
+  MacOS/       Helium (coque), node, gs, ffmpeg
+  Frameworks/  bibliothèques Homebrew recopiées par dylibbundler
+  Resources/   app/ (server, shared, dist, node_modules de prod), ghostscript/
+```
+
+- **Coque Swift plutôt qu'Electron ou Tauri** : pas de second moteur web ni de Rust ; l'UI web
+  existante tourne telle quelle.
+- **Binaires embarqués** (pas d'Homebrew requis chez l'utilisateur) : la taille passe à ~100 Mo
+  de DMG, en échange d'une app autonome.
+- La `WKWebView` ne gère seule ni `<input type="file">` ni les liens `download` : la coque fournit
+  le panneau d'ouverture et enregistre les téléchargements dans `~/Downloads` sans écraser.
+- **Assemblage dans `$TMPDIR`** : la synchro iCloud de `~/Documents` réappose des attributs étendus
+  que `codesign` refuse.
+- **Runtime durci seulement avec un vrai certificat** : en signature ad hoc (sans Team ID), la
+  validation des bibliothèques empêcherait `node` de charger ses dylibs. `node` reçoit les droits
+  JIT exigés par V8 (`node.entitlements`).
+
 ## Décisions
 
 - **Traitement côté serveur local** plutôt que dans le navigateur : Ghostscript et libimagequant
