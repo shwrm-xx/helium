@@ -2,6 +2,14 @@
 
 Format inspiré de Keep a Changelog. Une entrée datée par US.
 
+## 2026-12-10 — US#1 Images JPEG, GIF, WebP
+
+- Prise en charge des JPEG, GIF (animés compris) et WebP, sans conversion de format.
+- Orientation EXIF appliquée, profil ICC conservé, autres métadonnées retirées.
+- « Sans perte » : JPEG rendu tel quel, WebP réencodé sans perte, GIF aux pixels identiques.
+- GIF avec perte : 128 couleurs (Équilibré), 64 couleurs (Maximal).
+- Textes de l'écran et message d'erreur : liste des formats acceptés mise à jour.
+
 ## [Non publié]
 
 ## 2026-12-07 — PDF texte : polices standard non embarquées

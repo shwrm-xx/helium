@@ -2,42 +2,34 @@
   "version": 1,
   "next_id": 3,
   "created_at": "2026-12-10T07:00:08.124Z",
-  "updated_at": "2026-12-10T07:07:52.094Z",
+  "updated_at": "2026-12-10T07:10:30.867Z",
   "lots": [
     {
       "id": 1,
       "title": "Images JPEG, GIF, WebP",
       "scope": "fait quand : JPEG, GIF (animé compris) et WebP sortent dans leur format, plus légers en Équilibré/Maximal avec Maximal < Équilibré ; typecheck + tests + build verts",
-      "status": "in_progress",
+      "status": "done",
       "model_hint": "sonnet",
       "effort_hint": "medium",
       "epic": "Images et vidéos",
       "verify": "npm run typecheck && npm test && npm run build",
       "spec": "docs/us/US-1/spec.md",
-      "closed_commit": null,
-      "closed_at": null,
-      "closed_session_id": null,
-      "closed_occupancy": null,
-      "closed_verify": null,
+      "closed_commit": "0086cb9",
+      "closed_at": "2026-12-10T07:10:30.849Z",
+      "closed_session_id": "1e78bbac-cdc8-4960-9ff4-57725a6c74d2",
+      "closed_occupancy": 142348,
+      "closed_verify": "ok",
       "cost_tokens": 3554,
       "cost_turns": 2,
       "cost_subagent_tokens": 2974,
-      "closed_avg_cost_per_turn": null,
+      "closed_avg_cost_per_turn": 1777,
       "started_at": "2026-12-10T07:07:29.489Z",
-      "lot_number": null,
+      "lot_number": 1,
       "note": null,
       "session_touches": 0,
       "perimeter": [],
       "depends_on": [],
       "session_owner": "master/lot-1",
-      "integrations": {
-        "command_optimizer": {
-          "snapshot_start": {
-            "commands": 0,
-            "delivered_tokens": 0
-          }
-        }
-      },
       "regression_of": null
     },
     {
