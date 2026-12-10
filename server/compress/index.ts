@@ -14,9 +14,40 @@ export class UnsupportedFileError extends Error {
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
-const MATROSKA_SIGNATURE = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+/** En-tête EBML, commun à Matroska (MKV) et à WebM : seul le DocType les distingue. */
+const EBML_SIGNATURE = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+const DOCTYPE_ID = 0x4282;
 /** Images HEIF/AVIF : même enveloppe `ftyp` que le MP4, mais ce ne sont pas des vidéos. */
 const IMAGE_BRANDS = ['avif', 'avis', 'heic', 'heix', 'mif1', 'msf1'];
+
+/** Entier EBML à longueur variable : la position du premier bit à 1 donne le nombre d'octets. */
+function readVint(input: Buffer, pos: number) {
+  const length = Math.clz32(input[pos] ?? 0) - 23;
+  if (length > 8 || pos + length > input.length) return null;
+  let value = input[pos]! & (0xff >> length);
+  for (let i = 1; i < length; i++) value = value * 256 + input[pos + i]!;
+  return { value, length };
+}
+
+/** DocType déclaré dans l'en-tête EBML (« webm », « matroska »…), ou null s'il est illisible. */
+function ebmlDocType(input: Buffer): string | null {
+  const header = readVint(input, EBML_SIGNATURE.length);
+  if (!header) return null;
+  let pos = EBML_SIGNATURE.length + header.length;
+  const end = Math.min(pos + header.value, input.length);
+  while (pos < end) {
+    const id = readVint(input, pos);
+    const size = id && readVint(input, pos + id.length);
+    if (!id || !size) return null;
+    const start = pos + id.length + size.length;
+    // L'identifiant se lit marqueur de longueur compris.
+    if (id.length === 2 && input.readUInt16BE(pos) === DOCTYPE_ID) {
+      return input.toString('latin1', start, start + size.value).replace(/\0+$/, '');
+    }
+    pos = start + size.value;
+  }
+  return null;
+}
 
 /** Détecte le type par signature (jamais par l'extension, qui peut mentir). */
 export function detectKind(input: Buffer): FileKind | null {
@@ -30,7 +61,7 @@ export function detectKind(input: Buffer): FileKind | null {
     if (IMAGE_BRANDS.includes(brand)) return null;
     return brand === 'qt  ' ? 'mov' : 'mp4';
   }
-  if (input.subarray(0, 4).equals(MATROSKA_SIGNATURE)) return 'webm';
+  if (input.subarray(0, 4).equals(EBML_SIGNATURE)) return ebmlDocType(input) === 'webm' ? 'webm' : null;
   if (input.subarray(0, 1024).includes('%PDF-')) return 'pdf';
   return null;
 }

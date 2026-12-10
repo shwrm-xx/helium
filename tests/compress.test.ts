@@ -327,7 +327,11 @@ describe('détection vidéo', () => {
   it('distingue MP4, MOV et WebM, et ignore les images HEIF/AVIF', () => {
     expect(detectKind(ftyp('isom'))).toBe('mp4');
     expect(detectKind(ftyp('qt  '))).toBe('mov');
-    expect(detectKind(Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0]))).toBe('webm');
+    // En-tête EBML réduit à son DocType : Matroska (MKV) et WebM partagent la même signature.
+    const ebml = (docType: string) =>
+      Buffer.from(`\x1a\x45\xdf\xa3${String.fromCharCode(0x83 + docType.length)}\x42\x82${String.fromCharCode(0x80 + docType.length)}${docType}`, 'latin1');
+    expect(detectKind(ebml('webm'))).toBe('webm');
+    expect(detectKind(ebml('matroska'))).toBeNull();
     expect(detectKind(ftyp('avif'))).toBeNull();
     expect(detectKind(ftyp('heic'))).toBeNull();
   });
@@ -385,6 +389,25 @@ describe.skipIf(!hasFfmpeg)('vidéos', () => {
       const response = await post(Buffer.concat([Buffer.from('\0\0\0\x18ftypisom', 'latin1'), Buffer.alloc(4096)]));
       expect(response.status).toBe(500);
       expect(((await response.json()) as { error: string }).error).toContain('ffmpeg');
+    });
+  });
+});
+
+describe.skipIf(!hasFfmpeg)('MKV', () => {
+  it('un MKV en H.264 est refusé en 415 avec les formats acceptés', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+    const file = join(dir, 'in.mkv');
+    let input: Buffer;
+    try {
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=320x240', '-c:v', 'libx264', file]);
+      input = readFileSync(file);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    await withApi(async (post) => {
+      const response = await post(input);
+      expect(response.status).toBe(415);
+      expect(((await response.json()) as { error: string }).error).toContain('MP4, MOV et WebM');
     });
   });
 });

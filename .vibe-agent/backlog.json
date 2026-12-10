@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "next_id": 3,
+  "next_id": 4,
   "created_at": "2026-12-10T07:00:08.124Z",
-  "updated_at": "2026-12-10T10:42:09.817Z",
+  "updated_at": "2026-12-10T10:53:13.950Z",
   "lots": [
     {
       "id": 1,
@@ -25,7 +25,7 @@
       "closed_avg_cost_per_turn": 1777,
       "started_at": "2026-12-10T07:07:29.489Z",
       "lot_number": 1,
-      "note": null,
+      "note": "décidé : Équilibré inchangé",
       "session_touches": 0,
       "perimeter": [],
       "depends_on": [],
@@ -53,7 +53,7 @@
       "closed_avg_cost_per_turn": 4133,
       "started_at": "2026-12-10T10:33:13.418Z",
       "lot_number": 3,
-      "note": null,
+      "note": "décidé : barre de progression en pourcentage, reportée en dette",
       "session_touches": 0,
       "perimeter": [],
       "depends_on": [
@@ -61,6 +61,43 @@
       ],
       "session_owner": "master/lot-2",
       "regression_of": null
+    },
+    {
+      "id": 3,
+      "title": "Arbitrages — Images et vidéos",
+      "scope": "fait quand : un MKV est refusé en 415 ; GIF et WebP animés vérifiés par dépôt en preview ; verts",
+      "status": "in_progress",
+      "model_hint": "sonnet",
+      "effort_hint": "medium",
+      "epic": "Images et vidéos",
+      "verify": "npm run typecheck && npm test && npm run build",
+      "spec": "docs/us/US-3/spec.md",
+      "closed_commit": null,
+      "closed_at": null,
+      "closed_session_id": null,
+      "closed_occupancy": null,
+      "closed_verify": null,
+      "cost_tokens": 11722,
+      "cost_turns": 2,
+      "cost_subagent_tokens": 2478,
+      "closed_avg_cost_per_turn": null,
+      "started_at": "2026-12-10T10:53:04.092Z",
+      "lot_number": null,
+      "note": null,
+      "session_touches": 0,
+      "perimeter": [],
+      "depends_on": [],
+      "session_owner": "master/lot-3",
+      "integrations": {
+        "command_optimizer": {
+          "snapshot_start": {
+            "commands": 0,
+            "delivered_tokens": 0
+          }
+        }
+      },
+      "regression_of": null,
+      "kind": "arbitrages"
     }
   ]
 }

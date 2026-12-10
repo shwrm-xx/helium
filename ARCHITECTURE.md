@@ -58,7 +58,8 @@ server/api.ts ─▶ server/compress/index.ts ─▶ png.ts, image.ts (sharp)  |
   la limite, le surplus est lu et jeté avant de répondre 413, sinon le navigateur perd le message.
 - **Jamais de fichier plus lourd** : si le résultat n'est pas plus petit, l'original est rendu et
   l'UI l'affiche (`x-kept-original`).
-- **Type détecté par signature**, pas par extension.
+- **Type détecté par signature**, pas par extension. MKV et WebM partagent l'en-tête EBML : seul le
+  DocType `webm` est accepté.
 - **Corps brut** plutôt que multipart : un fichier par requête, sans dépendance d'upload. Les
   fichiers sont traités un par un côté UI pour ne pas lancer plusieurs Ghostscript ou ffmpeg à la fois.
 - Pas de persistance : aucun fichier n'est conservé. Les fichiers temporaires de Ghostscript et
