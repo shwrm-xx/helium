@@ -36,3 +36,7 @@ Décisions : toutes prises — aucune question ouverte.
 ## Preuve de clôture
 
 - npm run typecheck && npm test && npm run build
+
+## Notes
+
+- Seul le DocType EBML `webm` est accepté ; un Matroska est refusé.
