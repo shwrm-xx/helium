@@ -1,14 +1,15 @@
 import { PDFDict, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { handleApi } from '../server/api.ts';
 import { compress, detectKind, UnsupportedFileError } from '../server/compress/index.ts';
+import type { Level, VideoKind } from '../shared/levels.ts';
 
 /** PNG 800×600 de type photo (dégradé + bruit), encodé sans compression. */
 async function makePng(): Promise<Buffer> {
@@ -244,9 +245,200 @@ describe('API', () => {
       const bmp = Buffer.concat([Buffer.from('BM'), Buffer.alloc(64)]);
       const response = await fetch(`http://127.0.0.1:${port}/api/compress?level=balanced`, { method: 'POST', body: bmp });
       expect(response.status).toBe(415);
-      expect(((await response.json()) as { error: string }).error).toContain('PNG, JPEG, GIF, WebP et PDF');
+      expect(((await response.json()) as { error: string }).error).toContain('PNG, JPEG, GIF, WebP, PDF, MP4, MOV et WebM');
     } finally {
       server.close();
     }
+  });
+});
+
+const hasFfmpeg = (() => {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+    execFileSync('ffprobe', ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+/** Vidéo `testsrc` de 3 s avec une piste audio, dans le conteneur demandé. */
+function makeVideo(kind: VideoKind, size = '320x240'): Buffer {
+  const dir = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+  const file = join(dir, `in.${kind}`);
+  const codecs =
+    kind === 'webm'
+      ? ['-c:v', 'libvpx-vp9', '-crf', '4', '-b:v', '0', '-c:a', 'libopus']
+      : ['-c:v', 'libx264', '-qp', '4', '-c:a', 'aac'];
+  try {
+    execFileSync('ffmpeg', [
+      '-v', 'error',
+      '-f', 'lavfi', '-i', `testsrc=duration=3:size=${size}:rate=25`,
+      '-f', 'lavfi', '-i', 'sine=duration=3',
+      ...codecs, '-pix_fmt', kind === 'webm' ? 'yuv420p' : 'yuv444p',
+      file,
+    ]);
+    return readFileSync(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function probe(video: Buffer): { format: string; duration: number; width: number } {
+  const dir = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+  const file = join(dir, 'probe');
+  try {
+    writeFileSync(file, video);
+    const json = execFileSync('ffprobe', ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', file]);
+    const { format, streams } = JSON.parse(json.toString());
+    return { format: format.format_name, duration: Number(format.duration), width: streams[0].width };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Lance l'API le temps d'un test, avec un TMPDIR à elle : il doit être vide à la fin. */
+async function withApi(
+  run: (post: (body: Buffer, level?: Level) => Promise<Response>, url: string) => Promise<void>,
+  options?: { maxVideoBytes: number },
+): Promise<void> {
+  const tmp = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+  const previous = process.env.TMPDIR;
+  process.env.TMPDIR = tmp;
+  const pending: Promise<void>[] = [];
+  const server = createServer((req, res) => void pending.push(handleApi(req, res, options)));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/compress`;
+  try {
+    await run((body, level = 'balanced') => fetch(`${url}?level=${level}`, { method: 'POST', body: new Uint8Array(body) }), url);
+    await Promise.all(pending);
+    expect(readdirSync(tmp)).toEqual([]);
+  } finally {
+    server.close();
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+describe('détection vidéo', () => {
+  const ftyp = (brand: string) => Buffer.from(`\0\0\0\x18ftyp${brand}\0\0\0\0`, 'latin1');
+
+  it('distingue MP4, MOV et WebM, et ignore les images HEIF/AVIF', () => {
+    expect(detectKind(ftyp('isom'))).toBe('mp4');
+    expect(detectKind(ftyp('qt  '))).toBe('mov');
+    expect(detectKind(Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0]))).toBe('webm');
+    expect(detectKind(ftyp('avif'))).toBeNull();
+    expect(detectKind(ftyp('heic'))).toBeNull();
+  });
+});
+
+describe.skipIf(!hasFfmpeg)('vidéos', () => {
+  const containers = { mp4: 'mov,mp4', mov: 'mov,mp4', webm: 'webm' };
+
+  it.each(['mp4', 'mov', 'webm'] as const)('%s : même conteneur, max < équilibré < original', async (kind) => {
+    const input = makeVideo(kind);
+    await withApi(async (post) => {
+      const sizes: number[] = [];
+      for (const level of ['balanced', 'max'] as const) {
+        const response = await post(input, level);
+        expect(response.status).toBe(200);
+        const output = Buffer.from(await response.arrayBuffer());
+        expect(response.headers.get('x-file-kind')).toBe(kind);
+        expect(detectKind(output)).toBe(kind);
+        const info = probe(output);
+        expect(info.format).toContain(containers[kind]);
+        expect(Math.abs(info.duration - 3)).toBeLessThanOrEqual(0.1);
+        sizes.push(output.length);
+      }
+      expect(sizes[0]).toBeLessThan(input.length);
+      expect(sizes[1]).toBeLessThan(sizes[0]);
+    });
+  });
+
+  it.each(['mp4', 'mov', 'webm'] as const)('%s sans perte : jamais plus lourd', async (kind) => {
+    const input = makeVideo(kind);
+    await withApi(async (post) => {
+      const response = await post(input, 'lossless');
+      expect(response.status).toBe(200);
+      const output = Buffer.from(await response.arrayBuffer());
+      expect(detectKind(output)).toBe(kind);
+      expect(output.length).toBeLessThanOrEqual(input.length);
+    });
+  });
+
+  it('accepte des dimensions impaires (rognées à un pixel près)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'compressall-test-'));
+    const file = join(dir, 'odd.mp4');
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=321x241', '-c:v', 'libx264', '-pix_fmt', 'yuv444p', '-qp', '4', file]);
+    const input = readFileSync(file);
+    rmSync(dir, { recursive: true, force: true });
+    await withApi(async (post) => {
+      const response = await post(input);
+      expect(response.status).toBe(200);
+      expect(probe(Buffer.from(await response.arrayBuffer())).width).toBe(320);
+    });
+  });
+
+  it('vidéo illisible : 500, sans temporaire restant', async () => {
+    await withApi(async (post) => {
+      const response = await post(Buffer.concat([Buffer.from('\0\0\0\x18ftypisom', 'latin1'), Buffer.alloc(4096)]));
+      expect(response.status).toBe(500);
+      expect(((await response.json()) as { error: string }).error).toContain('ffmpeg');
+    });
+  });
+});
+
+describe('API vidéo', () => {
+  const header = Buffer.from('\0\0\0\x18ftypisom', 'latin1');
+
+  it('ffmpeg absent : 500 avec la commande d’installation', async () => {
+    const path = process.env.PATH;
+    process.env.PATH = '/nonexistent';
+    try {
+      await withApi(async (post) => {
+        const response = await post(Buffer.concat([header, Buffer.alloc(4096)]));
+        expect(response.status).toBe(500);
+        expect(((await response.json()) as { error: string }).error).toContain('brew install ffmpeg');
+      });
+    } finally {
+      process.env.PATH = path;
+    }
+  });
+
+  it('au-delà de la limite vidéo : 413', async () => {
+    await withApi(
+      async (post) => {
+        const response = await post(Buffer.concat([header, Buffer.alloc(3 * 1024 * 1024)]));
+        expect(response.status).toBe(413);
+        expect(((await response.json()) as { error: string }).error).toContain('max 2 Mo');
+      },
+      { maxVideoBytes: 2 * 1024 * 1024 },
+    );
+  });
+
+  it('une vidéo de 300 Mo dépasse la limite images sans être refusée', async () => {
+    await withApi(async (_post, url) => {
+      const status = await new Promise<number>((resolve, reject) => {
+        const req = request(`${url}?level=lossless`, { method: 'POST' }, (res) => {
+          res.resume();
+          res.on('end', () => resolve(res.statusCode!));
+        });
+        req.on('error', reject);
+        req.write(header);
+        const block = Buffer.alloc(1024 * 1024);
+        let sent = 0;
+        const pump = () => {
+          while (sent < 300) {
+            sent++;
+            if (!req.write(block)) return void req.once('drain', pump);
+          }
+          req.end();
+        };
+        pump();
+      });
+      // Contenu factice : ffmpeg échoue, mais l'envoi n'est pas refusé.
+      expect(status).toBe(500);
+    });
   });
 });

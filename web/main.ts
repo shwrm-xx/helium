@@ -47,7 +47,7 @@ interface Item {
 /** Fichiers déposés, gardés en mémoire pour être recompressés quand le niveau change. */
 const items: Item[] = [];
 
-/** File séquentielle : un fichier à la fois pour ne pas saturer Ghostscript. */
+/** File séquentielle : un fichier à la fois pour ne pas saturer Ghostscript ni ffmpeg. */
 let queue: Promise<void> = Promise.resolve();
 
 function enqueue(targets: Item[]): void {

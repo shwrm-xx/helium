@@ -15,7 +15,12 @@ export function isLevel(value: unknown): value is Level {
   return typeof value === 'string' && (LEVELS as readonly string[]).includes(value);
 }
 
-export type FileKind = 'png' | 'pdf' | 'jpeg' | 'gif' | 'webp';
+export type VideoKind = 'mp4' | 'mov' | 'webm';
+export type FileKind = 'png' | 'pdf' | 'jpeg' | 'gif' | 'webp' | VideoKind;
+
+export function isVideoKind(kind: FileKind | null): kind is VideoKind {
+  return kind === 'mp4' || kind === 'mov' || kind === 'webm';
+}
 
 export const MIME: Record<FileKind, string> = {
   png: 'image/png',
@@ -23,6 +28,9 @@ export const MIME: Record<FileKind, string> = {
   jpeg: 'image/jpeg',
   gif: 'image/gif',
   webp: 'image/webp',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
 };
 
 /** En-têtes HTTP de la réponse de POST /api/compress. */
@@ -33,4 +41,7 @@ export const HEADERS = {
   kind: 'x-file-kind',
 } as const;
 
+/** Images et PDF, traités en mémoire. */
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+/** Vidéos, écrites en flux sur disque. */
+export const MAX_VIDEO_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;

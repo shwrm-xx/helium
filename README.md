@@ -1,12 +1,13 @@
 # compressall
 
-Compresseur **local** de fichiers PNG, JPEG, GIF (animés compris), WebP et PDF, avec un niveau de perte réglable. Tout reste sur ta
+Compresseur **local** de fichiers PNG, JPEG, GIF (animés compris), WebP, PDF et de vidéos MP4, MOV et WebM, avec un niveau de perte réglable. Tout reste sur ta
 machine : le serveur n'écoute que sur `127.0.0.1`.
 
 ## Prérequis
 
 - Node.js ≥ 23.6 (exécute le TypeScript du serveur sans compilation)
 - Ghostscript pour les PDF : `brew install ghostscript`
+- ffmpeg pour les vidéos : `brew install ffmpeg`
 
 ## Lancer
 
@@ -21,11 +22,12 @@ Vérifications : `npm run typecheck`, `npm test`, `npm run build`.
 ## Parcours
 
 1. Choisir un niveau : **Sans perte**, **Équilibré** (par défaut) ou **Maximal**.
-2. Déposer un ou plusieurs PNG, JPEG, GIF, WebP ou PDF (ou cliquer pour les choisir).
+2. Déposer un ou plusieurs PNG, JPEG, GIF, WebP, PDF, MP4, MOV ou WebM (ou cliquer pour les choisir).
 3. Chaque fichier garde son format (aucune conversion). Pour chaque fichier, l'outil affiche la taille avant → après et le gain, puis propose un lien
    **Télécharger** (`nom-compressé.ext`).
    Si la compression ne réduit pas la taille, il rend le fichier d'origine et affiche « déjà optimal »
    (toujours le cas d'un JPEG en **Sans perte**).
+   Une vidéo accepte jusqu'à 2 Go (images et PDF : 200 Mo) ; son réencodage peut prendre plusieurs minutes.
 4. Changer de niveau recompresse aussitôt tous les fichiers déjà déposés.
 
 Le détail technique est dans [ARCHITECTURE.md](ARCHITECTURE.md).

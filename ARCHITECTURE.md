@@ -5,15 +5,15 @@
 ```
 navigateur (web/)  ──POST /api/compress?level=…  (octets bruts du fichier)──▶  server/api.ts
                    ◀── fichier compressé + en-têtes x-original-size / x-output-size / x-kept-original
-server/api.ts ─▶ server/compress/index.ts ─▶ png.ts, image.ts (sharp)  |  pdf.ts (Ghostscript, processus externe)
+server/api.ts ─▶ server/compress/index.ts ─▶ png.ts, image.ts (sharp)  |  pdf.ts (Ghostscript)  |  video.ts (ffmpeg)
 ```
 
 ## Modules
 
 | Dossier | Rôle |
 |---|---|
-| `shared/levels.ts` | **Contrat** front ↔ serveur : niveaux, libellés, types MIME, noms d'en-têtes, taille max. |
-| `server/compress/` | Moteur pur (Buffer → Buffer), sans HTTP : `png.ts`, `image.ts` (JPEG, GIF, WebP), `pdf.ts` (Ghostscript), `fonts.ts` (prétraitement pdf-lib). Testé par `tests/`. |
+| `shared/levels.ts` | **Contrat** front ↔ serveur : niveaux, libellés, types MIME, noms d'en-têtes, tailles max. |
+| `server/compress/` | Moteur sans HTTP (Buffer → Buffer ; fichier → fichier pour les vidéos) : `png.ts`, `image.ts` (JPEG, GIF, WebP), `pdf.ts` (Ghostscript), `video.ts` (ffmpeg), `fonts.ts` (prétraitement pdf-lib). Testé par `tests/`. |
 | `server/api.ts` | Seule route HTTP, qui traduit les erreurs du moteur en statuts (400/413/415/500). |
 | `server/index.ts` | Serveur `node:http` : Vite en middleware (dev) ou `dist/` statique (`--prod`). |
 | `web/` | UI vanilla TS. Tokens de design en variables CSS dans `styles.css`. |
@@ -49,10 +49,17 @@ server/api.ts ─▶ server/compress/index.ts ─▶ png.ts, image.ts (sharp)  |
   `colours` arrondit à 256 : à revérifier lors d'une montée de version. Un GIF en `lossless` réutilise sa palette, et l'original est
   rendu si les pixels décodés diffèrent (cas possible avec des palettes locales). Une animation
   portant une orientation EXIF est rendue telle quelle : sharp ne sait pas la pivoter.
+- **Vidéos** (`video.ts`, ffmpeg en dépendance système) : même conteneur en sortie, jamais de
+  redimensionnement. `lossless` = simple remux ; les niveaux avec perte réencodent en H.264/AAC
+  (mp4, mov) ou VP9/Opus (webm). Les métadonnées et pistes de données (timecode, GPS) sont
+  retirées. H.264 en `yuv420p` exige des dimensions paires : une dimension impaire perd un pixel.
+- **Vidéos sur disque, le reste en mémoire** : le type est détecté sur le premier bloc reçu, puis une
+  vidéo (2 Go max) transite en flux par un dossier temporaire à l'aller comme au retour. Au-delà de
+  la limite, le surplus est lu et jeté avant de répondre 413, sinon le navigateur perd le message.
 - **Jamais de fichier plus lourd** : si le résultat n'est pas plus petit, l'original est rendu et
   l'UI l'affiche (`x-kept-original`).
 - **Type détecté par signature**, pas par extension.
 - **Corps brut** plutôt que multipart : un fichier par requête, sans dépendance d'upload. Les
-  fichiers sont traités un par un côté UI pour ne pas lancer plusieurs Ghostscript à la fois.
-- Pas de persistance : aucun fichier n'est conservé. Les fichiers temporaires de Ghostscript sont
-  supprimés dans un `finally`.
+  fichiers sont traités un par un côté UI pour ne pas lancer plusieurs Ghostscript ou ffmpeg à la fois.
+- Pas de persistance : aucun fichier n'est conservé. Les fichiers temporaires de Ghostscript et
+  de ffmpeg sont supprimés dans un `finally`.
