@@ -1,4 +1,4 @@
-# compressall
+# helium
 
 Compresseur **local** de fichiers PNG, JPEG, GIF (animés compris), WebP, PDF et de vidéos MP4, MOV et WebM, avec un niveau de perte réglable. Tout reste sur ta
 machine : le serveur n'écoute que sur `127.0.0.1`.

@@ -9,6 +9,7 @@ Format inspiré de Keep a Changelog. Une entrée datée par US.
 - `npm run package:mac` produit `build/Helium-<version>.dmg` ; signature Developer ID et
   notarisation activées par `SIGN_ID` et `NOTARY_PROFILE`.
 - Choix de fichiers et téléchargements (dans Téléchargements, sans écraser) gérés par l'app.
+- Projet renommé `helium` (dossier, paquet npm) et publié sur github.com/shwrm-xx/helium.
 
 ## 2026-12-10 — US#3 Arbitrages images et vidéos
 
