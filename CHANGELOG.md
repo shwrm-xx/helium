@@ -2,6 +2,11 @@
 
 Format inspiré de Keep a Changelog. Une entrée datée par US.
 
+## 2026-12-11 — Release v0.1.0
+
+- Release GitHub `v0.1.0` publiée avec `Helium-0.1.0.dmg` (arm64, non signé ni notarisé ;
+  contournement Gatekeeper indiqué dans les notes de release).
+
 ## 2026-12-10 — App macOS Helium et DMG
 
 - Nouvelle app macOS native « Helium » (fenêtre AppKit + WKWebView) qui lance le moteur local.
