@@ -34,6 +34,7 @@ Vérifications : `npm run typecheck`, `npm test`, `npm run build`.
 
 L'outil est aussi livré en app macOS native, **Helium**, distribuée en DMG (Apple Silicon,
 macOS 13+). L'app embarque tout : Node, Ghostscript, ffmpeg. Rien à installer chez l'utilisateur.
+Téléchargement : [releases GitHub](https://github.com/shwrm-xx/helium/releases) (DMG signé et notarisé).
 
 ```bash
 npm run package:mac        # build/Helium-<version>.dmg, signature ad hoc (usage local)
@@ -46,8 +47,12 @@ SIGN_ID="Developer ID Application: <Nom> (<TEAMID>)" NOTARY_PROFILE=helium npm r
 ```
 
 Prérequis du build : Homebrew avec `node`, `ghostscript`, `ffmpeg`, `dylibbundler`, plus Xcode.
-`NOTARY_PROFILE` désigne un profil créé une fois avec `xcrun notarytool store-credentials helium`.
-Publication : `gh release create v<version> build/Helium-<version>.dmg`.
+`NOTARY_PROFILE` désigne un profil créé une fois avec
+`xcrun notarytool store-credentials helium --apple-id <apple-id> --team-id <TEAMID>`
+(mot de passe pour app créé sur account.apple.com). Le certificat Developer ID doit être
+importé dans le trousseau **session** : le trousseau iCloud le refuse (erreur -25294).
+Publication : `gh release create v<version> build/Helium-<version>.dmg`
+(remplacer le DMG d'une release existante : `gh release upload v<version> <dmg> --clobber`).
 
 Licences : l'app redistribue Ghostscript (AGPL) et ffmpeg (GPL, build Homebrew).
 

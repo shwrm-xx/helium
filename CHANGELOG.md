@@ -4,8 +4,10 @@ Format inspiré de Keep a Changelog. Une entrée datée par US.
 
 ## 2026-12-11 — Release v0.1.0
 
-- Release GitHub `v0.1.0` publiée avec `Helium-0.1.0.dmg` (arm64, non signé ni notarisé ;
-  contournement Gatekeeper indiqué dans les notes de release).
+- Release GitHub `v0.1.0` publiée avec `Helium-0.1.0.dmg` (arm64).
+- DMG de la release remplacé par un build signé Developer ID et notarisé par Apple :
+  Gatekeeper l'accepte, plus de contournement à faire ; notes de release mises à jour.
+- README : lien de téléchargement, création du profil de notarisation, piège du trousseau iCloud.
 
 ## 2026-12-10 — App macOS Helium et DMG
 
