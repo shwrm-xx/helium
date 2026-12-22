@@ -5,7 +5,6 @@ Compresseur **local** de fichiers PNG, JPEG, GIF, WebP, PDF et de vidéos MP4, M
 ## Télécharger
 
 - [**Helium 0.3.2**](https://github.com/shwrm-xx/helium/raw/main/Helium-0.3.2.dmg) — dernière version
-- [Helium 0.3.1](https://github.com/shwrm-xx/helium/raw/main/Helium-0.3.1.dmg) — ancienne : le bouton Compresser ne répond pas
 
 DMG signés et notarisés. Notes de version : [Releases](https://github.com/shwrm-xx/helium/releases).
 
