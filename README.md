@@ -4,7 +4,10 @@ Compresseur **local** de fichiers PNG, JPEG, GIF, WebP, PDF et de vidéos MP4, M
 
 ## Télécharger
 
-[Dernière version (DMG)](https://github.com/shwrm-xx/helium/releases/latest) — signé et notarisé.
+- [**Helium 0.3.2**](https://github.com/shwrm-xx/helium/raw/main/Helium-0.3.2.dmg) — dernière version
+- [Helium 0.3.1](https://github.com/shwrm-xx/helium/raw/main/Helium-0.3.1.dmg) — ancienne : le bouton Compresser ne répond pas
+
+DMG signés et notarisés. Notes de version : [Releases](https://github.com/shwrm-xx/helium/releases).
 
 Il faut un Mac Apple Silicon sous **macOS 15.8.2 ou plus**. Ouvre le DMG et glisse Helium dans Applications.
 Rien d'autre à installer. L'app propose ensuite elle-même ses mises à jour.
