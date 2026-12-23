@@ -1,10 +1,10 @@
 # Helium
 
-Compresseur **local** de fichiers PNG, JPEG, GIF, WebP, PDF et de vidéos MP4, MOV et WebM. Les fichiers restent sur ton Mac.
+Compresseur **local** d'images, de documents (PDF, Office, EPUB, CBZ), de vidéos et de sons. Les fichiers restent sur ton Mac.
 
 ## Télécharger
 
-- [**Helium 0.4.0**](https://github.com/shwrm-xx/helium/raw/main/Helium-0.4.0.dmg) — dernière version
+- [**Helium 0.5.0**](https://github.com/shwrm-xx/helium/raw/main/Helium-0.5.0.dmg) — dernière version
 
 DMG signés et notarisés. Notes de version : [Releases](https://github.com/shwrm-xx/helium/releases).
 
